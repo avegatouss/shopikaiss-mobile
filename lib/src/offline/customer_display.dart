@@ -145,6 +145,9 @@ class OfflineCustomerDisplay {
   /// Au moins un état a été envoyé : au retour en ligne, l'afficheur doit reprendre la page de la boutique.
   bool used = false;
 
+  /// L'écran a été rendu à une autre page : le prochain état est renvoyé même s'il n'a pas changé.
+  void forget() => _last = null;
+
   void publish(Map<String, dynamic> state) {
     final send = push();
     if (send == null) return;

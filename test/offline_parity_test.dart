@@ -318,6 +318,11 @@ void main() {
         ..publish(customerDisplayState(phase: 'idle'))
         ..publish(customerDisplayState(phase: 'idle'));
       expect(calls, 1);
+      // Retour du back-office : l'écran montrait la page de la boutique, le même panier est renvoyé.
+      active
+        ..forget()
+        ..publish(customerDisplayState(phase: 'idle'));
+      expect(calls, 2);
     });
   });
 

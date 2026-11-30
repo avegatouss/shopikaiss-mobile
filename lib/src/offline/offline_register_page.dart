@@ -94,7 +94,8 @@ class _OfflineRegisterPageState extends State<OfflineRegisterPage> {
   void _publishDisplay() {
     if (!mounted) return;
     final snapshot = _snapshot;
-    if (snapshot == null || _floor) return;
+    // Site ou back-office ouvert par-dessus : l'afficheur suit la caisse web de la boutique, pas ce panier.
+    if (snapshot == null || _floor || _webOpen) return;
     if (_cart.isNotEmpty) {
       _completedTimer?.cancel();
       _displayCompleted = null;
@@ -240,6 +241,7 @@ class _OfflineRegisterPageState extends State<OfflineRegisterPage> {
       final policy = ShopBrowserPolicy(origin);
       _syncKeyboard();
       if (!mounted) return;
+      _releaseDisplay();
       await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ShopBrowserPage(policy: policy, admin: admin, deviceCookie: _engine.webToken)));
     } on FormatException catch (error) {
       _toast(error.message);
@@ -248,6 +250,9 @@ class _OfflineRegisterPageState extends State<OfflineRegisterPage> {
     } finally {
       _webOpen = false;
       _syncKeyboard();
+      // Retour à la caisse : son panier reprend l'afficheur (renvoyé même s'il n'a pas changé).
+      _display.forget();
+      _publishDisplay();
     }
   }
 
@@ -342,6 +347,14 @@ class _OfflineRegisterPageState extends State<OfflineRegisterPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _changed());
   }
 
+  /// Rend le second écran à la page d'afficheur de la boutique (dernier lien reçu), comme au retour à la caisse web.
+  void _releaseDisplay() {
+    final session = widget.session;
+    final url = session.displayUrlFor(session.lastDisplayUrl ?? '');
+    if (!_display.used || widget.customerDisplay != null || url.isEmpty) return;
+    unawaited(session.channel.showCustomerDisplay(url, session.settings.origin).then<void>((_) {}, onError: (Object _) {}));
+  }
+
   @override
   void dispose() {
     _probe?.cancel();
@@ -350,11 +363,7 @@ class _OfflineRegisterPageState extends State<OfflineRegisterPage> {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _completedTimer?.cancel();
     // Retour à la caisse web : le second écran reprend la page d'afficheur de la boutique (dernier lien reçu).
-    final session = widget.session;
-    final url = session.displayUrlFor(session.lastDisplayUrl ?? '');
-    if (_display.used && widget.customerDisplay == null && url.isNotEmpty) {
-      unawaited(session.channel.showCustomerDisplay(url, session.settings.origin).then<void>((_) {}, onError: (Object _) {}));
-    }
+    _releaseDisplay();
     _search.dispose();
     _scanInput.dispose();
     _searchFocus.dispose();
