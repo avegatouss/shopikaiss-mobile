@@ -245,10 +245,11 @@ const contractV2Schemas = <String, String>{
     "cle_serveur": {
       "description": "Bloc copie de GET /etat, rendu seulement si copie.chiffree est accordée : clé publique X25519 du serveur pour l'entreprise du poste.",
       "type": "object",
-      "required": ["format", "cle_id", "cle_publique"],
+      "required": ["format", "entreprise_uuid", "cle_id", "cle_publique"],
       "additionalProperties": false,
       "properties": {
         "format": { "const": "sk-copie-1" },
+        "entreprise_uuid": { "$ref": "commun.json#/$defs/uuid", "description": "Entreprise du poste, à recopier dans enveloppe.entreprise_uuid ; la clé du serveur est propre à cette entreprise." },
         "cle_id": { "$ref": "#/$defs/cle_id" },
         "cle_publique": { "$ref": "#/$defs/cle_publique" }
       }

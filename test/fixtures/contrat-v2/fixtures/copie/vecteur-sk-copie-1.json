@@ -10,6 +10,12 @@
         "graine_ed25519": "yJbabA64vZYmNkUTCtTtwZmT3RLILCce1UeEKShYYvU=",
         "cle_publique_ed25519": "gE4buQ18N1rQfnxkTBWnM25xOV4rY7SDC1bB5h5pXUs="
     },
+    "bloc_copie_etat": {
+        "format": "sk-copie-1",
+        "entreprise_uuid": "1a3c5e7a-9b1d-4f3a-8c5e-7a9b1d3f5a01",
+        "cle_id": "497596f64a62f05f",
+        "cle_publique": "ThahF9EW5EiZXs41zkoIUdQp4t00lzLCYXgw1ECJRkc="
+    },
     "archive": {
         "format": "sk-copie-1",
         "boutique_uuid": "3c5e7a9b-2d4f-4e6a-8b1c-3d5f7a9b1c23",
