@@ -1398,6 +1398,25 @@ class ZPrintout {
 
   String get text => lines.join('\n');
 
+  /// Même impression suivie du pied de synchronisation (anti-fraude, § 4 de la synchronisation renforcée) : un filet,
+  /// puis chaque ligne en police ASCII, coupée entre les mots à [columns] colonnes. Sans pied, l'impression est inchangée.
+  ZPrintout withFooter(List<String> footer, int columns) {
+    if (footer.isEmpty) return this;
+    final width = columns.clamp(16, 80);
+    final added = <String>['-' * width];
+    for (final raw in footer) {
+      var line = _ascii(raw);
+      while (line.length > width) {
+        final space = line.lastIndexOf(' ', width);
+        final end = space > 0 ? space : width;
+        added.add(line.substring(0, end));
+        line = line.substring(end).trimLeft();
+      }
+      if (line.isNotEmpty) added.add(line);
+    }
+    return ZPrintout([...lines, ...added], bold: bold, large: large);
+  }
+
   /// Octets ESC/POS (police A, gras et double taille, coupe ; pas d'impulsion de tiroir).
   Uint8List bytes() {
     final out = BytesBuilder()..add(EscPos.init());

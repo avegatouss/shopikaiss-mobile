@@ -1,0 +1,76 @@
+{
+    "format": "sk-copie-1",
+    "note": "Vecteur de test du contrat v2 §13. CLÉS DE TEST PUBLIQUES : ne jamais les utiliser en production. La signature Ed25519 est déterministe (à reproduire à l’octet) ; le chiffrement sealed box est aléatoire : déchiffrer enveloppe.chiffre avec la clé de test doit redonner archive.",
+    "serveur_test": {
+        "cle_secrete_x25519": "cQynTGwrjKFRZaSACPClDMy6ULFml/qIA9sb1RT9QPQ=",
+        "cle_publique_x25519": "ThahF9EW5EiZXs41zkoIUdQp4t00lzLCYXgw1ECJRkc=",
+        "cle_id": "497596f64a62f05f"
+    },
+    "appareil_test": {
+        "graine_ed25519": "yJbabA64vZYmNkUTCtTtwZmT3RLILCce1UeEKShYYvU=",
+        "cle_publique_ed25519": "gE4buQ18N1rQfnxkTBWnM25xOV4rY7SDC1bB5h5pXUs="
+    },
+    "archive": {
+        "format": "sk-copie-1",
+        "boutique_uuid": "3c5e7a9b-2d4f-4e6a-8b1c-3d5f7a9b1c23",
+        "terminal_uuid": "5e7a9c1d-3f5b-4a7c-9d2e-4f6a8c0e2a34",
+        "appareil": {
+            "uuid": "7d2a4c6e-1b3f-4a5d-9c8e-2f4b6d8a0c12",
+            "epoque": 42
+        },
+        "cree_le": "2026-12-05T22:50:00Z",
+        "sequences": {
+            "de": 1,
+            "a": 1
+        },
+        "operations": [
+            {
+                "uuid": "0b9f1c2e-6a3d-4f10-8e21-5c7a9d3b4e01",
+                "type": "ouverture_session",
+                "appareil": {
+                    "uuid": "7d2a4c6e-1b3f-4a5d-9c8e-2f4b6d8a0c12",
+                    "epoque": 42
+                },
+                "sequence": 1,
+                "cree_le": "2026-12-05T17:31:00Z",
+                "operateur_id": "7",
+                "versions": {
+                    "politiques": "3",
+                    "calcul": "1",
+                    "curseur_catalogue": null
+                },
+                "contenu": {
+                    "fond": 20000
+                },
+                "empreinte": "74ab6baf34dadd7e126566d595d9a587371be0d79b1b4b7d486d6a02514834ae"
+            }
+        ],
+        "etat_local": {
+            "file": {
+                "non_envoyees": 1,
+                "envoyees_non_reconciliees": 0,
+                "a_arbitrer": 0,
+                "plus_ancienne_non_envoyee_le": "2026-12-05T17:31:00Z"
+            },
+            "sessions_ouvertes": [
+                "0b9f1c2e-6a3d-4f10-8e21-5c7a9d3b4e01"
+            ],
+            "dernier_envoi_le": null,
+            "derniere_erreur": "Délai dépassé"
+        },
+        "signature": "yZp3DHCPj2m8vKbidc6Nlg+eHGVXA+vUj/q0QrqTov1QtXug7E65PPVMO8VssNqPYhqCRalOWLp8qafPstKVCw=="
+    },
+    "canonique_sans_signature": "{\"appareil\":{\"epoque\":42,\"uuid\":\"7d2a4c6e-1b3f-4a5d-9c8e-2f4b6d8a0c12\"},\"boutique_uuid\":\"3c5e7a9b-2d4f-4e6a-8b1c-3d5f7a9b1c23\",\"cree_le\":\"2026-12-05T22:50:00Z\",\"etat_local\":{\"dernier_envoi_le\":null,\"derniere_erreur\":\"Délai dépassé\",\"file\":{\"a_arbitrer\":0,\"envoyees_non_reconciliees\":0,\"non_envoyees\":1,\"plus_ancienne_non_envoyee_le\":\"2026-12-05T17:31:00Z\"},\"sessions_ouvertes\":[\"0b9f1c2e-6a3d-4f10-8e21-5c7a9d3b4e01\"]},\"format\":\"sk-copie-1\",\"operations\":[{\"appareil\":{\"epoque\":42,\"uuid\":\"7d2a4c6e-1b3f-4a5d-9c8e-2f4b6d8a0c12\"},\"contenu\":{\"fond\":20000},\"cree_le\":\"2026-12-05T17:31:00Z\",\"empreinte\":\"74ab6baf34dadd7e126566d595d9a587371be0d79b1b4b7d486d6a02514834ae\",\"operateur_id\":\"7\",\"sequence\":1,\"type\":\"ouverture_session\",\"uuid\":\"0b9f1c2e-6a3d-4f10-8e21-5c7a9d3b4e01\",\"versions\":{\"calcul\":\"1\",\"curseur_catalogue\":null,\"politiques\":\"3\"}}],\"sequences\":{\"a\":1,\"de\":1},\"terminal_uuid\":\"5e7a9c1d-3f5b-4a7c-9d2e-4f6a8c0e2a34\"}",
+    "sha256_sans_signature": "4219483d712c8cd6bc17b8748e4f3c3e62f02d54649ab87766de88056d17ab6e",
+    "signature": "yZp3DHCPj2m8vKbidc6Nlg+eHGVXA+vUj/q0QrqTov1QtXug7E65PPVMO8VssNqPYhqCRalOWLp8qafPstKVCw==",
+    "enveloppe": {
+        "format": "sk-copie-1",
+        "entreprise_uuid": "1a3c5e7a-9b1d-4f3a-8c5e-7a9b1d3f5a01",
+        "boutique_uuid": "3c5e7a9b-2d4f-4e6a-8b1c-3d5f7a9b1c23",
+        "terminal_uuid": "5e7a9c1d-3f5b-4a7c-9d2e-4f6a8c0e2a34",
+        "appareil_uuid": "7d2a4c6e-1b3f-4a5d-9c8e-2f4b6d8a0c12",
+        "cree_le": "2026-12-05T22:50:00Z",
+        "cle_serveur": "497596f64a62f05f",
+        "chiffre": "dWTjQRhjhLQLPV3f7JNf3dr4gHycG5aymkQFAFfvJnD0w+NR/UH5e9gFXNbY7qvddraakNV3CPnjpo1S3NtcG1I1GKanJt1saNaTHY597YDMyY0ZE4vePNX1wsW+6WGup4vScCM51QVngWUKphUDH8lm5ZCmt5NffhmErRVUOtfDCSFcdhGyQ8mzdwS6V5EVLJxk3mBUGVnnLDAeXDkrZcdAQsyo2KOj4zcNHtgkfGd7Zfdlsnpfya4taMWBcfjfQgfWl/kAcSNctMBeiw8NAPMiQdqXHdnFmSPpjMKQX8MPW9d6dsTbXQPnrMz+we50p2+R9mzJJCjgJSThk22HhU3sgZ14ikdSXOM//pLYV6wYGf2wjspcEcDTta1WyPOHpwVARGGPJCRbppyNExsh+zkmys9qu436On4MwO4mRPSTE14Iq135zW/k42xYUrunWyuU9AfyIZYPXeA8B8m29L3A3b1Y3OliYAm2QqLF7y1l7rx1nG+7GQ0DbwnFCB8jLX91455o6xdv6zEFXraa5zmpp1CLapVeqLqVALW3kiVcVsssUX4Io3njIKinV81lMdzXCNXB21PGDqxu5Pd8CY8TuEZoxVP0mHt5nJU32DYzsl8MpWBus0wBl270g3llhjeJp+BKcSiEiqJ6CRR1S5uJURVFg1crlDG4t2S0hNpK0NLPeVHca9oxC5nQ2So6zlDEEyeHIOBJVhWYig1ZdOZF9naJRrQyCpX5bzNr2NOSaH3RIdV2dB4cksmnI3zqTCcw/waccfni7uqEb27zBM1Jfkx0UJLfcR8ekdNrYTp5326Be0Ovlu71J5QKuuLMLYY7IbV01h0HaViSuRU1Bhm4QBTKyJZpT4mzmAKrqBH9Mg=="
+    }
+}

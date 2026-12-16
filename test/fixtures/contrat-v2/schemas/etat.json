@@ -79,7 +79,8 @@
         "url": { "type": ["string", "null"], "maxLength": 300 }
       }
     },
-    "restaurant": { "$ref": "#/$defs/restaurant" }
+    "restaurant": { "$ref": "#/$defs/restaurant" },
+    "copie": { "$ref": "copie.json#/$defs/cle_serveur" }
   },
   "$defs": {
     "restaurant": {

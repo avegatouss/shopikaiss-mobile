@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "copie.json",
+  "title": "Copie chiffrée d'un poste (format sk-copie-1, capacité copie.chiffree, README §13) : fichier .skc porté sur clé USB et importé par l'administrateur.",
+  "$defs": {
+    "cle_publique": {
+      "description": "Clé publique de 32 octets en base64 standard avec remplissage (44 caractères).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{43}=$"
+    },
+    "cle_id": {
+      "description": "16 premiers caractères hexadécimaux du SHA-256 des 32 octets de la clé publique du serveur.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "cle_serveur": {
+      "description": "Bloc copie de GET /etat, rendu seulement si copie.chiffree est accordée : clé publique X25519 du serveur pour l'entreprise du poste.",
+      "type": "object",
+      "required": ["format", "cle_id", "cle_publique"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "sk-copie-1" },
+        "cle_id": { "$ref": "#/$defs/cle_id" },
+        "cle_publique": { "$ref": "#/$defs/cle_publique" }
+      }
+    },
+    "enveloppe": {
+      "description": "Contenu du fichier .skc (JSON UTF-8). Seul `chiffre` porte les données ; les autres champs servent à l'affichage et sont revérifiés contre l'archive signée.",
+      "type": "object",
+      "required": ["format", "entreprise_uuid", "boutique_uuid", "terminal_uuid", "appareil_uuid", "cree_le", "cle_serveur", "chiffre"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "sk-copie-1" },
+        "entreprise_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "boutique_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "terminal_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "appareil_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "cree_le": { "$ref": "commun.json#/$defs/horodatage" },
+        "cle_serveur": { "$ref": "#/$defs/cle_id" },
+        "chiffre": {
+          "description": "base64 standard de crypto_box_seal(gzip(archive en UTF-8), cle_publique du serveur).",
+          "type": "string",
+          "minLength": 4,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        }
+      }
+    },
+    "archive": {
+      "description": "Archive en clair, jamais écrite sur la clé. signature = Ed25519 détachée, par la clé privée de l'appareil, des 32 octets bruts du SHA-256 de la forme SK-JCS-1 de l'archive sans le champ signature.",
+      "type": "object",
+      "required": ["format", "boutique_uuid", "terminal_uuid", "appareil", "cree_le", "sequences", "operations", "etat_local", "signature"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "sk-copie-1" },
+        "boutique_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "terminal_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "appareil": {
+          "type": "object",
+          "required": ["uuid", "epoque"],
+          "additionalProperties": false,
+          "properties": {
+            "uuid": { "$ref": "commun.json#/$defs/uuid" },
+            "epoque": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "cree_le": { "$ref": "commun.json#/$defs/horodatage" },
+        "sequences": {
+          "description": "Premier et dernier numéros de séquence de l'époque au moment de la copie (de = 1 ; a = 0 si aucune opération).",
+          "type": "object",
+          "required": ["de", "a"],
+          "additionalProperties": false,
+          "properties": {
+            "de": { "type": "integer", "minimum": 1 },
+            "a": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "operations": {
+          "description": "Toutes les opérations de l'époque, envoyées ou non, telles qu'elles partent à POST /operations, par séquence croissante.",
+          "type": "array",
+          "maxItems": 200000,
+          "items": { "$ref": "operation.json" }
+        },
+        "etat_local": {
+          "type": "object",
+          "required": ["file", "sessions_ouvertes", "dernier_envoi_le", "derniere_erreur"],
+          "additionalProperties": false,
+          "properties": {
+            "file": { "$ref": "accuses.json#/$defs/file" },
+            "sessions_ouvertes": {
+              "description": "Sessions ouvertes sur le poste : uuid de l'ouverture_session locale ou de la session serveur.",
+              "type": "array",
+              "maxItems": 50,
+              "items": { "$ref": "commun.json#/$defs/uuid" }
+            },
+            "dernier_envoi_le": { "oneOf": [{ "type": "null" }, { "$ref": "commun.json#/$defs/horodatage" }] },
+            "derniere_erreur": { "type": ["string", "null"], "maxLength": 500 }
+          }
+        },
+        "signature": {
+          "description": "Signature Ed25519 de 64 octets en base64 standard (88 caractères).",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
+      }
+    }
+  }
+}

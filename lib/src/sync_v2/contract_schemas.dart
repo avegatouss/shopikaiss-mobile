@@ -16,17 +16,19 @@ const contractV2Schemas = <String, String>{
       "properties": {
         "curseur_applique": { "oneOf": [{ "type": "null" }, { "$ref": "commun.json#/$defs/curseur" }] },
         "version_politiques_appliquee": { "$ref": "commun.json#/$defs/version" },
-        "file": {
-          "type": "object",
-          "required": ["non_envoyees", "envoyees_non_reconciliees", "a_arbitrer", "plus_ancienne_non_envoyee_le"],
-          "additionalProperties": false,
-          "properties": {
-            "non_envoyees": { "type": "integer", "minimum": 0 },
-            "envoyees_non_reconciliees": { "type": "integer", "minimum": 0 },
-            "a_arbitrer": { "type": "integer", "minimum": 0 },
-            "plus_ancienne_non_envoyee_le": { "oneOf": [{ "type": "null" }, { "$ref": "commun.json#/$defs/horodatage" }] }
-          }
-        }
+        "file": { "$ref": "#/$defs/file" }
+      }
+    },
+    "file": {
+      "description": "État minimal de la file d'envoi du poste ; repris tel quel dans l'état local de la copie chiffrée (copie.json).",
+      "type": "object",
+      "required": ["non_envoyees", "envoyees_non_reconciliees", "a_arbitrer", "plus_ancienne_non_envoyee_le"],
+      "additionalProperties": false,
+      "properties": {
+        "non_envoyees": { "type": "integer", "minimum": 0 },
+        "envoyees_non_reconciliees": { "type": "integer", "minimum": 0 },
+        "a_arbitrer": { "type": "integer", "minimum": 0 },
+        "plus_ancienne_non_envoyee_le": { "oneOf": [{ "type": "null" }, { "$ref": "commun.json#/$defs/horodatage" }] }
       }
     }
   }
@@ -48,7 +50,8 @@ const contractV2Schemas = <String, String>{
         "modele": { "type": ["string", "null"], "maxLength": 120 },
         "version_application": { "type": "string", "minLength": 1, "maxLength": 40 },
         "schema_local": { "$ref": "commun.json#/$defs/version" },
-        "capacites": { "type": "array", "uniqueItems": true, "maxItems": 100, "items": { "$ref": "commun.json#/$defs/code" } }
+        "capacites": { "type": "array", "uniqueItems": true, "maxItems": 100, "items": { "$ref": "commun.json#/$defs/code" } },
+        "cle_signature": { "$ref": "copie.json#/$defs/cle_publique", "description": "Copie chiffrée (§13, capacité copie.chiffree) : clé publique Ed25519 du poste, créée à l’appairage. Facultative ; sinon envoyée par l’en-tête X-Caisse-Cle-Signature de GET /etat." }
       }
     },
     "reponse": {
@@ -219,6 +222,114 @@ const contractV2Schemas = <String, String>{
         "code": { "$ref": "#/$defs/code" },
         "message": { "type": ["string", "null"], "maxLength": 500 },
         "details": { "type": ["object", "null"] }
+      }
+    }
+  }
+}
+''',
+  'copie.json': r'''{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "copie.json",
+  "title": "Copie chiffrée d'un poste (format sk-copie-1, capacité copie.chiffree, README §13) : fichier .skc porté sur clé USB et importé par l'administrateur.",
+  "$defs": {
+    "cle_publique": {
+      "description": "Clé publique de 32 octets en base64 standard avec remplissage (44 caractères).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{43}=$"
+    },
+    "cle_id": {
+      "description": "16 premiers caractères hexadécimaux du SHA-256 des 32 octets de la clé publique du serveur.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "cle_serveur": {
+      "description": "Bloc copie de GET /etat, rendu seulement si copie.chiffree est accordée : clé publique X25519 du serveur pour l'entreprise du poste.",
+      "type": "object",
+      "required": ["format", "cle_id", "cle_publique"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "sk-copie-1" },
+        "cle_id": { "$ref": "#/$defs/cle_id" },
+        "cle_publique": { "$ref": "#/$defs/cle_publique" }
+      }
+    },
+    "enveloppe": {
+      "description": "Contenu du fichier .skc (JSON UTF-8). Seul `chiffre` porte les données ; les autres champs servent à l'affichage et sont revérifiés contre l'archive signée.",
+      "type": "object",
+      "required": ["format", "entreprise_uuid", "boutique_uuid", "terminal_uuid", "appareil_uuid", "cree_le", "cle_serveur", "chiffre"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "sk-copie-1" },
+        "entreprise_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "boutique_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "terminal_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "appareil_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "cree_le": { "$ref": "commun.json#/$defs/horodatage" },
+        "cle_serveur": { "$ref": "#/$defs/cle_id" },
+        "chiffre": {
+          "description": "base64 standard de crypto_box_seal(gzip(archive en UTF-8), cle_publique du serveur).",
+          "type": "string",
+          "minLength": 4,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        }
+      }
+    },
+    "archive": {
+      "description": "Archive en clair, jamais écrite sur la clé. signature = Ed25519 détachée, par la clé privée de l'appareil, des 32 octets bruts du SHA-256 de la forme SK-JCS-1 de l'archive sans le champ signature.",
+      "type": "object",
+      "required": ["format", "boutique_uuid", "terminal_uuid", "appareil", "cree_le", "sequences", "operations", "etat_local", "signature"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "sk-copie-1" },
+        "boutique_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "terminal_uuid": { "$ref": "commun.json#/$defs/uuid" },
+        "appareil": {
+          "type": "object",
+          "required": ["uuid", "epoque"],
+          "additionalProperties": false,
+          "properties": {
+            "uuid": { "$ref": "commun.json#/$defs/uuid" },
+            "epoque": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "cree_le": { "$ref": "commun.json#/$defs/horodatage" },
+        "sequences": {
+          "description": "Premier et dernier numéros de séquence de l'époque au moment de la copie (de = 1 ; a = 0 si aucune opération).",
+          "type": "object",
+          "required": ["de", "a"],
+          "additionalProperties": false,
+          "properties": {
+            "de": { "type": "integer", "minimum": 1 },
+            "a": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "operations": {
+          "description": "Toutes les opérations de l'époque, envoyées ou non, telles qu'elles partent à POST /operations, par séquence croissante.",
+          "type": "array",
+          "maxItems": 200000,
+          "items": { "$ref": "operation.json" }
+        },
+        "etat_local": {
+          "type": "object",
+          "required": ["file", "sessions_ouvertes", "dernier_envoi_le", "derniere_erreur"],
+          "additionalProperties": false,
+          "properties": {
+            "file": { "$ref": "accuses.json#/$defs/file" },
+            "sessions_ouvertes": {
+              "description": "Sessions ouvertes sur le poste : uuid de l'ouverture_session locale ou de la session serveur.",
+              "type": "array",
+              "maxItems": 50,
+              "items": { "$ref": "commun.json#/$defs/uuid" }
+            },
+            "dernier_envoi_le": { "oneOf": [{ "type": "null" }, { "$ref": "commun.json#/$defs/horodatage" }] },
+            "derniere_erreur": { "type": ["string", "null"], "maxLength": 500 }
+          }
+        },
+        "signature": {
+          "description": "Signature Ed25519 de 64 octets en base64 standard (88 caractères).",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
       }
     }
   }
@@ -4069,7 +4180,8 @@ const contractV2Schemas = <String, String>{
         "url": { "type": ["string", "null"], "maxLength": 300 }
       }
     },
-    "restaurant": { "$ref": "#/$defs/restaurant" }
+    "restaurant": { "$ref": "#/$defs/restaurant" },
+    "copie": { "$ref": "copie.json#/$defs/cle_serveur" }
   },
   "$defs": {
     "restaurant": {
@@ -5475,6 +5587,27 @@ const contractV2Schemas = <String, String>{
                                     "$ref": "donnees-z-local-1.json#/$defs/detail_cloture"
                                 }
                             ]
+                        },
+                        "sequence_derniere": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Copie chiffrée (§13) : dernier numéro de séquence créé par le poste au moment de l'impression ou de la clôture (cette opération comprise si elle est déjà numérotée). Facultatif."
+                        },
+                        "empreinte_derniere": {
+                            "oneOf": [
+                                {
+                                    "type": "null"
+                                },
+                                {
+                                    "$ref": "commun.json#/$defs/empreinte"
+                                }
+                            ],
+                            "description": "Copie chiffrée (§13) : empreinte de l'opération numérotée sequence_derniere ; ses 8 premiers caractères sont imprimés « Contrôle ». Facultatif."
+                        },
+                        "non_envoyees": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Copie chiffrée (§13) : opérations de la file non encore accusées par le serveur au moment de l'impression. Facultatif."
                         }
                     }
                 }
@@ -8235,6 +8368,27 @@ const contractV2Schemas = <String, String>{
                             "$ref": "commun.json#/$defs/montant_signe"
                         }
                     }
+                },
+                "sequence_derniere": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Copie chiffrée (§13) : dernier numéro de séquence créé par le poste au moment de l'impression ou de la clôture (cette opération comprise si elle est déjà numérotée). Facultatif."
+                },
+                "empreinte_derniere": {
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "$ref": "commun.json#/$defs/empreinte"
+                        }
+                    ],
+                    "description": "Copie chiffrée (§13) : empreinte de l'opération numérotée sequence_derniere ; ses 8 premiers caractères sont imprimés « Contrôle ». Facultatif."
+                },
+                "non_envoyees": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Copie chiffrée (§13) : opérations de la file non encore accusées par le serveur au moment de l'impression. Facultatif."
                 }
             }
         },
@@ -8355,6 +8509,27 @@ const contractV2Schemas = <String, String>{
                             "$ref": "commun.json#/$defs/montant_signe"
                         }
                     }
+                },
+                "sequence_derniere": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Copie chiffrée (§13) : dernier numéro de séquence créé par le poste au moment de l'impression ou de la clôture (cette opération comprise si elle est déjà numérotée). Facultatif."
+                },
+                "empreinte_derniere": {
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "$ref": "commun.json#/$defs/empreinte"
+                        }
+                    ],
+                    "description": "Copie chiffrée (§13) : empreinte de l'opération numérotée sequence_derniere ; ses 8 premiers caractères sont imprimés « Contrôle ». Facultatif."
+                },
+                "non_envoyees": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Copie chiffrée (§13) : opérations de la file non encore accusées par le serveur au moment de l'impression. Facultatif."
                 }
             }
         },

@@ -905,6 +905,27 @@
                                     "$ref": "donnees-z-local-1.json#/$defs/detail_cloture"
                                 }
                             ]
+                        },
+                        "sequence_derniere": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Copie chiffrée (§13) : dernier numéro de séquence créé par le poste au moment de l'impression ou de la clôture (cette opération comprise si elle est déjà numérotée). Facultatif."
+                        },
+                        "empreinte_derniere": {
+                            "oneOf": [
+                                {
+                                    "type": "null"
+                                },
+                                {
+                                    "$ref": "commun.json#/$defs/empreinte"
+                                }
+                            ],
+                            "description": "Copie chiffrée (§13) : empreinte de l'opération numérotée sequence_derniere ; ses 8 premiers caractères sont imprimés « Contrôle ». Facultatif."
+                        },
+                        "non_envoyees": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Copie chiffrée (§13) : opérations de la file non encore accusées par le serveur au moment de l'impression. Facultatif."
                         }
                     }
                 }
@@ -3665,6 +3686,27 @@
                             "$ref": "commun.json#/$defs/montant_signe"
                         }
                     }
+                },
+                "sequence_derniere": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Copie chiffrée (§13) : dernier numéro de séquence créé par le poste au moment de l'impression ou de la clôture (cette opération comprise si elle est déjà numérotée). Facultatif."
+                },
+                "empreinte_derniere": {
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "$ref": "commun.json#/$defs/empreinte"
+                        }
+                    ],
+                    "description": "Copie chiffrée (§13) : empreinte de l'opération numérotée sequence_derniere ; ses 8 premiers caractères sont imprimés « Contrôle ». Facultatif."
+                },
+                "non_envoyees": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Copie chiffrée (§13) : opérations de la file non encore accusées par le serveur au moment de l'impression. Facultatif."
                 }
             }
         },
@@ -3785,6 +3827,27 @@
                             "$ref": "commun.json#/$defs/montant_signe"
                         }
                     }
+                },
+                "sequence_derniere": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Copie chiffrée (§13) : dernier numéro de séquence créé par le poste au moment de l'impression ou de la clôture (cette opération comprise si elle est déjà numérotée). Facultatif."
+                },
+                "empreinte_derniere": {
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "$ref": "commun.json#/$defs/empreinte"
+                        }
+                    ],
+                    "description": "Copie chiffrée (§13) : empreinte de l'opération numérotée sequence_derniere ; ses 8 premiers caractères sont imprimés « Contrôle ». Facultatif."
+                },
+                "non_envoyees": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Copie chiffrée (§13) : opérations de la file non encore accusées par le serveur au moment de l'impression. Facultatif."
                 }
             }
         },

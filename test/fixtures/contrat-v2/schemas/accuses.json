@@ -10,17 +10,19 @@
       "properties": {
         "curseur_applique": { "oneOf": [{ "type": "null" }, { "$ref": "commun.json#/$defs/curseur" }] },
         "version_politiques_appliquee": { "$ref": "commun.json#/$defs/version" },
-        "file": {
-          "type": "object",
-          "required": ["non_envoyees", "envoyees_non_reconciliees", "a_arbitrer", "plus_ancienne_non_envoyee_le"],
-          "additionalProperties": false,
-          "properties": {
-            "non_envoyees": { "type": "integer", "minimum": 0 },
-            "envoyees_non_reconciliees": { "type": "integer", "minimum": 0 },
-            "a_arbitrer": { "type": "integer", "minimum": 0 },
-            "plus_ancienne_non_envoyee_le": { "oneOf": [{ "type": "null" }, { "$ref": "commun.json#/$defs/horodatage" }] }
-          }
-        }
+        "file": { "$ref": "#/$defs/file" }
+      }
+    },
+    "file": {
+      "description": "État minimal de la file d'envoi du poste ; repris tel quel dans l'état local de la copie chiffrée (copie.json).",
+      "type": "object",
+      "required": ["non_envoyees", "envoyees_non_reconciliees", "a_arbitrer", "plus_ancienne_non_envoyee_le"],
+      "additionalProperties": false,
+      "properties": {
+        "non_envoyees": { "type": "integer", "minimum": 0 },
+        "envoyees_non_reconciliees": { "type": "integer", "minimum": 0 },
+        "a_arbitrer": { "type": "integer", "minimum": 0 },
+        "plus_ancienne_non_envoyee_le": { "oneOf": [{ "type": "null" }, { "$ref": "commun.json#/$defs/horodatage" }] }
       }
     }
   }

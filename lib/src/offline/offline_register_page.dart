@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../app_settings.dart';
 import '../diagnostics.dart';
+import '../printer/escpos.dart';
 import '../restaurant/resto_context.dart';
 import '../restaurant/resto_engine.dart';
 import '../restaurant/resto_interface.dart';
@@ -1101,6 +1102,8 @@ class _OfflineRegisterPageState extends State<OfflineRegisterPage> {
   /// Document de clôture calculé par le moteur sans réseau, imprimé en texte (§3 d'IMPRESSION-X-Z). Une édition
   /// provisoire (pré-X, pré-Z) est auditée par le moteur : une opération par impression (lot Z local).
   Future<void> _printClosure(String kind, String version, {bool duplicate = false}) async {
+    // Envoi forcé avant le papier (10 s au plus) : le pied dit ensuite ce qui reste sur le poste.
+    if (!duplicate) await _sendBeforePrint();
     final ClosureDocument? document;
     try {
       document = await _engine.closureDocument(kind, version, duplicate: duplicate);
@@ -1109,11 +1112,23 @@ class _OfflineRegisterPageState extends State<OfflineRegisterPage> {
     }
     if (document == null) return _toast('Documents de clôture non disponibles sur ce terminal.');
     final width = widget.session.rollWidth > 0 ? widget.session.rollWidth : 58;
-    final printout = document.layout(paperWidth: width);
+    final footer = duplicate ? const <String>[] : await _engine.synchronizationFooter();
+    final printout = document.layout(paperWidth: width).withFooter(footer, EscPos.columnsFor(width));
     final printed = await _printText(printout.lines, failure: 'Document non imprimé', bytes: printout.bytes(), framed: true);
     // Un aperçu à l'écran ou un échec d'imprimante n'atteste aucune édition (audit M06).
     final operator = _operator;
     if (printed && operator != null && document.editionType != null) await _engine.recordEdition(operator, document);
+  }
+
+  /// Tentative d'envoi de la file avant un pré-X ou un Z, bornée à 10 s ; un échec n'empêche jamais l'impression.
+  Future<void> _sendBeforePrint() async {
+    if (!_engine.paired || _engine.pendingCount == 0) return;
+    try {
+      await _engine.sync().timeout(const Duration(seconds: 10));
+    } catch (_) {
+      // Hors réseau ou serveur lent : le pied du document indique les opérations restées sur le poste.
+    }
+    if (mounted) setState(() {});
   }
 
   /// Choix du client de la vente : recherche par nom ou téléphone, création si le caissier en a le droit.
@@ -1710,7 +1725,10 @@ class _OfflineRegisterPageState extends State<OfflineRegisterPage> {
   }
 
   bool get _localOnline => _engine.permanentLocal && _engine.reachable == true;
-  Color get _bannerColor => _localOnline ? _brand : _offline;
+
+  /// Envoi bloqué par un refus du serveur alors que des opérations attendent : bandeau rouge, raison en clair.
+  bool get _sendBlocked => _engine.lastSyncError != null && _engine.pendingCount > 0;
+  Color get _bannerColor => _sendBlocked ? const Color(0xFFB91C1C) : _localOnline ? _brand : _offline;
   IconData get _bannerIcon => _localOnline ? (_engine.pendingCount == 0 ? Icons.cloud_done : Icons.cloud_upload) : Icons.cloud_off;
 
   /// État de la caisse locale permanente, en mots distincts pour des situations distinctes (doc 06 § D).
@@ -1726,6 +1744,10 @@ class _OfflineRegisterPageState extends State<OfflineRegisterPage> {
     }
     if (_engine.localArbitrationCount > 0) parts.add('${_engine.localArbitrationCount} à arbitrer');
     if (!short && _engine.snapshotStale) parts.add('catalogue ancien');
+    if (_sendBlocked) {
+      final n = _engine.pendingCount;
+      return 'Envoi bloqué — $n opération${n > 1 ? 's' : ''} non envoyée${n > 1 ? 's' : ''}${short ? '' : ' : ${_engine.lastSyncError}'}';
+    }
     return parts.join(' · ');
   }
 

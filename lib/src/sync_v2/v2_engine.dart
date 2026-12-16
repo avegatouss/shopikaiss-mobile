@@ -367,6 +367,8 @@ class V2Engine extends CaisseEngine {
       } else {
         lastUnreachable = false;
         reachable = true;
+        await v2.write('v2.derniere_erreur_sync', null);
+        lastSyncError = null;
         await _contact();
         snapshotAt = now;
         await v2.write(V2Keys.snapshotAt, snapshotAt!.toUtc().toIso8601String());
@@ -407,8 +409,10 @@ class V2Engine extends CaisseEngine {
   }
 
   Future<void> _failed(V2Failure failure) async {
+    await v2.write('v2.derniere_erreur_sync', jsonEncode({'code': failure.code, 'message': failure.message, 'le': now.toUtc().toIso8601String(), 'reseau': failure.code == 'reseau'}));
     lastUnreachable = failure.code == 'reseau';
     reachable = false;
+    lastSyncError = lastUnreachable ? null : failure.message;
     if (lastUnreachable) offlineSince ??= now;
     if (failure.kind == V2FailureKind.unauthorized) {
       revoked = true;
@@ -2911,6 +2915,7 @@ class V2Engine extends CaisseEngine {
     final policies = await v2.read(V2Keys.policiesVersion) ?? '0';
     final cursor = await v2.read(V2Keys.cursor);
     final createdAt = now;
+    final evidence = const ['edition_pre_x', 'edition_pre_z', 'cloture_session'].contains(type) ? await synchronizationEvidence() : <String, dynamic>{};
     Map<String, dynamic> Function(int) build(String uuid, String type, Map<String, dynamic> Function(int) content, String calculation) =>
         (sequence) => v2Operation(
               uuid: uuid,
@@ -2922,7 +2927,7 @@ class V2Engine extends CaisseEngine {
               operatorId: '${operator.id}',
               policiesVersion: policies,
               catalogueCursor: cursor,
-              content: content(sequence),
+              content: {...evidence, ...content(sequence)},
               calculation: calculation,
             );
     try {
@@ -2944,6 +2949,50 @@ class V2Engine extends CaisseEngine {
     await _count();
     notifyListeners();
   }
+
+  @override
+  Future<Map<String, dynamic>> synchronizationEvidence() async {
+    // Téléphone : toujours (le papier doit dire ce qui n'est pas parti). Windows : réglage local du responsable.
+    if (platform == 'windows' && await v2.read('windows.synchronisation_renforcee') != 'true') return {};
+    final epoch = int.tryParse(await v2.read(V2Keys.epoch) ?? '');
+    final rows = await v2.db.query('v2_operations', where: 'epoque = ?', whereArgs: [epoch], orderBy: 'sequence DESC', limit: 1);
+    return {'sequence_derniere': rows.isEmpty ? 0 : rows.first['sequence'],
+      'empreinte_derniere': rows.isEmpty ? null : (jsonDecode(rows.first['operation'] as String) as Map)['empreinte'],
+      'non_envoyees': (await v2.queueStats())['non_envoyees']};
+  }
+
+  @override
+  Future<List<String>> synchronizationFooter() async {
+    if (!paired) return const [];
+    final epoch = int.tryParse(await v2.read(V2Keys.epoch) ?? '');
+    if (epoch == null) return const [];
+    final bounds = await v2.db.rawQuery('SELECT MIN(sequence) AS de, MAX(sequence) AS a FROM v2_operations WHERE epoque = ?', [epoch]);
+    final first = bounds.first['de'] as int?;
+    final last = bounds.first['a'] as int?;
+    final unsent = (await v2.queueStats())['non_envoyees'] as int;
+    final sent = await v2.db.rawQuery(
+      'SELECT MAX(envoyee_le) AS le FROM v2_operations WHERE etat NOT IN (?, ?)',
+      [V2OperationState.toSend, V2OperationState.sendUnknown],
+    );
+    final at = DateTime.tryParse('${sent.first['le'] ?? ''}')?.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final when = at == null
+        ? 'aucun envoi'
+        : 'dernier envoi ${_sameDay(at, now.toLocal()) ? '' : '${two(at.day)}/${two(at.month)} '}${two(at.hour)}:${two(at.minute)}';
+    String grouped(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ');
+    final lines = <String>[
+      unsent == 0 ? 'Synchronisation : tout est envoyé ($when)' : 'Synchronisation : $unsent opération${unsent > 1 ? 's' : ''} non envoyée${unsent > 1 ? 's' : ''} ($when)',
+    ];
+    if (first != null && last != null) {
+      final rows = await v2.db.query('v2_operations', columns: ['operation'], where: 'epoque = ? AND sequence = ?', whereArgs: [epoch, last]);
+      final print = rows.isEmpty ? null : (jsonDecode(rows.first['operation'] as String) as Map)['empreinte'];
+      final control = print is String && print.length >= 8 ? ' · Contrôle ${print.substring(0, 4).toUpperCase()}-${print.substring(4, 8).toUpperCase()}' : '';
+      lines.add('Opérations n° ${grouped(first)} à ${grouped(last)}$control');
+    }
+    return lines;
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   Future<OfflineOperation?> saleStatus(String operationUuid) => serialized(() async {

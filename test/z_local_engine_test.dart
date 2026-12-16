@@ -246,4 +246,43 @@ void main() {
     expect(stored['interface:b1000000-0000-4000-8000-000000000004'], containsPair('demander_couverts', true), reason: 'champs absents : défauts');
     expect(await store.read(V2Keys.cursor), 'c-4');
   });
+
+  test('pied anti-fraude du téléphone : non envoyées, numéros et contrôle sur le papier comme dans edition_pre_x', () async {
+    server
+      ..capabilities = [...server.capabilities, 'z.local']
+      ..put('z.session', 'z_session:$fakeTerminal', zSession());
+    final e = await paired(clock: () => DateTime.utc(2026, 11, 19, 21, 23));
+    await e.sync();
+    final awa = e.snapshot!.operators.firstWhere((o) => o.id == 7);
+    final method = e.snapshot!.methods.firstWhere((m) => m.isCash);
+    await e.recordSale([savon(e)], [CartPayment(method: method, amount: 500, received: 500)], awa);
+    await e.recordSale([savon(e)], [CartPayment(method: method, amount: 500, received: 500)], awa);
+
+    final epoch = int.parse((await e.v2.read(V2Keys.epoch))!);
+    final last = (await e.v2.db.query('v2_operations', where: 'epoque = ?', whereArgs: [epoch], orderBy: 'sequence DESC', limit: 1)).single;
+    final print = (jsonDecode(last['operation'] as String) as Map)['empreinte'] as String;
+    final control = '${print.substring(0, 4).toUpperCase()}-${print.substring(4, 8).toUpperCase()}';
+    final first = (await e.v2.db.rawQuery('SELECT MIN(sequence) AS s FROM v2_operations WHERE epoque = ?', [epoch])).single['s'];
+
+    final footer = await e.synchronizationFooter();
+    expect(footer.first, startsWith('Synchronisation : 2 opérations non envoyées ('));
+    expect(footer.last, 'Opérations n° $first à ${last['sequence']} · Contrôle $control');
+
+    // Le pré-X porte le même pied sous son contenu, et son édition porte les mêmes preuves (conformes au contrat).
+    final preX = (await e.closureDocument(ZKind.preX, ZVersion.detailed))!;
+    final printed = preX.layout(paperWidth: 80).withFooter(footer, 48).lines;
+    final rule = printed.lastIndexOf('-' * 48);
+    expect(printed.sublist(rule + 1).join(' '), startsWith('Synchronisation : 2 operations non envoyees ('));
+    expect(printed.every((l) => l.length <= 48 || printed.indexOf(l) < rule), isTrue, reason: 'pied coupé entre les mots');
+    expect(printed.last, 'Operations no $first a ${last['sequence']} - Controle $control');
+    await e.recordEdition(awa, preX);
+    final edition = (await e.v2.operationsOfType('edition_pre_x')).single['operation'] as Map;
+    expect(edition['contenu'], allOf(containsPair('sequence_derniere', last['sequence']), containsPair('empreinte_derniere', print), containsPair('non_envoyees', 2)));
+
+    await e.sync();
+    expect((await e.v2.operationsOfType('edition_pre_x')).single['etat'], V2OperationState.integrated, reason: 'champs facultatifs acceptés');
+    // Heure du dernier accusé, lue dans le journal (horloge du stockage).
+    expect((await e.synchronizationFooter()).first, matches(RegExp(r'^Synchronisation : tout est envoyé \(dernier envoi (\d\d/\d\d )?\d\d:\d\d\)$')));
+    expect(e.lastSyncError, isNull);
+  });
 }

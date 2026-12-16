@@ -192,10 +192,21 @@ abstract class CaisseEngine extends EngineNotifier {
   /// Test de la boutique : met à jour [reachable] et le dernier contact.
   Future<bool> probe();
 
+  /// Preuve locale facultative pour les documents, sans recalcul financier.
+  Future<Map<String, dynamic>> synchronizationEvidence() async => {};
+
+  /// Pied imprimé sous un pré-X ou un Z (anti-fraude) : opérations non envoyées et dernier envoi, puis numéros de
+  /// séquence de l'époque et contrôle de la dernière empreinte. Vide si le moteur ne tient pas de journal numéroté.
+  Future<List<String>> synchronizationFooter() async => const [];
+
   // ------------------------------------------------------------------ Sessions locales et synchro (2.1 lot 12)
 
   /// Dernier essai de synchronisation (test ou envoi), pour le compte à rebours de l'indicateur.
   DateTime? lastSyncAttempt;
+
+  /// Dernier refus du serveur à l'envoi (licence, droits, 5xx, réponse non conforme), en clair ; null après un envoi
+  /// réussi ou pour une simple absence de réseau. La file reste intacte : rien n'est abandonné (synchronisation renforcée).
+  String? lastSyncError;
 
   /// Délai entre deux envois automatiques : `delais.changements_secondes` en v2, sinon le sondage publié (20 s).
   int get syncIntervalSeconds => snapshot?.rules.probeSeconds ?? 20;

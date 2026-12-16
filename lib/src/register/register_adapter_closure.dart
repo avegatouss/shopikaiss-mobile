@@ -53,6 +53,7 @@ extension _ClosureCommands on LocalRegisterAdapter {
     }
     if (document == null) throw const AdapterFailure('document_absent', 'Documents de clôture indisponibles sur ce terminal.');
     final printout = document.layout(paperWidth: paper, columns: columns);
+    final evidence = await engine.synchronizationEvidence();
 
     String? editionId;
     if (document.editionType != null && document.edition != null) {
@@ -63,7 +64,7 @@ extension _ClosureCommands on LocalRegisterAdapter {
         'kind': kind,
         'version': version,
         'operateur_id': operator.id,
-        'contenu': document.edition,
+        'contenu': {...?document.edition, ...evidence},
         'le': engine.now.toUtc().toIso8601String(),
       });
       await _closureSave(state);
@@ -78,6 +79,7 @@ extension _ClosureCommands on LocalRegisterAdapter {
       'lines': printout.lines,
       'escpos_base64': base64Encode(printout.bytes()),
       'edition_id': editionId,
+      if (evidence.isNotEmpty) 'sync_evidence': evidence,
     };
   }
 
