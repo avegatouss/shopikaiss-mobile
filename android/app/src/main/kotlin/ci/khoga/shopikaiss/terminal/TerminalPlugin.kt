@@ -3,6 +3,7 @@ package ci.khoga.shopikaiss.terminal
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ContentValues
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
@@ -10,7 +11,9 @@ import android.os.BatteryManager
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.Handler
+import android.os.Environment
 import android.os.Looper
+import android.provider.MediaStore
 import ci.khoga.shopikaiss.terminal.display.CustomerDisplayController
 import ci.khoga.shopikaiss.terminal.printer.BluetoothPrinterDriver
 import ci.khoga.shopikaiss.terminal.printer.PrinterDriver
@@ -97,6 +100,7 @@ class TerminalPlugin(private val activity: Activity, messenger: BinaryMessenger)
                 result.success(OK)
             }
             "saveDocument" -> saveDocument(call, result)
+            "saveDownload" -> saveDownload(call, result)
             "openDocument" -> openDocument(result)
             else -> result.notImplemented()
         }
@@ -228,6 +232,51 @@ class TerminalPlugin(private val activity: Activity, messenger: BinaryMessenger)
             pendingSave = null
             result.success(failure("no_picker"))
         }
+    }
+
+    /**
+     * Copie pour l'administrateur : écrite sans question dans Téléchargements/<dossier> (Android 10 et plus, MediaStore,
+     * aucune permission). Rend le chemin affichable ; avant Android 10, `unsupported` (la page propose alors le choix
+     * de l'emplacement).
+     */
+    private fun saveDownload(call: MethodCall, result: MethodChannel.Result) {
+        val bytes = call.argument<ByteArray>("bytes")
+        val name = call.argument<String>("name")
+        val folder = call.argument<String>("folder") ?: "ShopiKaiss"
+        if (bytes == null || name.isNullOrBlank()) {
+            result.success(failure("bad_arguments"))
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            result.success(failure("unsupported"))
+            return
+        }
+        Thread {
+            val outcome = try {
+                val resolver = activity.contentResolver
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$folder")
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException("no_uri")
+                try {
+                    (resolver.openOutputStream(uri, "w") ?: throw IllegalStateException("no_stream")).use {
+                        it.write(bytes)
+                        it.flush()
+                    }
+                    resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                } catch (e: Exception) {
+                    resolver.delete(uri, null, null)
+                    throw e
+                }
+                mapOf("ok" to true, "path" to "${Environment.DIRECTORY_DOWNLOADS}/$folder/$name")
+            } catch (e: Exception) {
+                failure(e.message ?: e.javaClass.simpleName)
+            }
+            main.post { result.success(outcome) }
+        }.start()
     }
 
     /** Fichier de sauvegarde choisi par le gérant (200 Mo au plus), ou null. */

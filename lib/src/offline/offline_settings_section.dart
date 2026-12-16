@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sync_v2/encrypted_copy.dart';
 import '../terminal/terminal_session.dart';
 import 'engine.dart';
 import 'pending_operations_page.dart';
@@ -37,6 +38,27 @@ class _OfflineSettingsSectionState extends State<OfflineSettingsSection> {
 
   void _changed() {
     if (mounted) setState(() {});
+  }
+
+  /// Copie chiffrée de toutes les opérations du téléphone (contrat v2 § 13), à importer au web par l'administrateur.
+  /// Téléchargements/ShopiKaiss sans question ; avant Android 10, le gérant choisit l'emplacement.
+  Future<String?> _exportCopy() async {
+    final CopyFile file;
+    try {
+      file = await widget.session.encryptedCopy!.build();
+    } on CopyFailure catch (e) {
+      return e.message;
+    }
+    final channel = widget.session.channel;
+    var result = await channel.saveDownload(file.name, file.bytes);
+    var where = result.data['path'] as String?;
+    if (!result.ok && result.error == 'unsupported') {
+      result = await channel.saveDocument(file.name, file.bytes);
+      where = 'l’emplacement choisi';
+    }
+    if (!result.ok) return result.error == 'cancelled' ? 'Copie annulée.' : 'Copie non enregistrée (${result.error}). Les opérations restent sur le téléphone.';
+    return 'Copie chiffrée enregistrée dans ${where ?? 'Téléchargements/ShopiKaiss'} : ${file.operations} opération(s), dont ${file.unsent} non envoyée(s). '
+        'Seule la boutique peut l’ouvrir : à importer au web (Caisse › Caisse hors ligne et arbitrages).';
   }
 
   Future<void> _run(Future<String?> Function() action) async {
@@ -127,6 +149,12 @@ class _OfflineSettingsSectionState extends State<OfflineSettingsSection> {
                       icon: const Icon(Icons.sync),
                       label: const Text('Envoyer les ventes'),
                     ),
+                    if (widget.session.encryptedCopy != null)
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : () => _run(_exportCopy),
+                        icon: const Icon(Icons.lock_outline),
+                        label: const Text('Copie pour l’administrateur'),
+                      ),
                     OutlinedButton.icon(
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PendingOperationsPage(engine: engine))),
                       icon: const Icon(Icons.receipt_long),

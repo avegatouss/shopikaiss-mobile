@@ -56,6 +56,9 @@ class FakeV2Server implements V2Transport {
   Map<String, dynamic>? restaurant;
   List<Map<String, dynamic>> restricted = const [];
 
+  /// Bloc `copie` de `/etat` (capacité `copie.chiffree`, § 13) ; null : absent.
+  Map<String, dynamic>? copy;
+
   /// Raison rendue avec un état forcé par [verdict] (`recue` en attente de version, `a_arbitrer` d'un code restaurant).
   Map<String, dynamic>? Function(Map<String, dynamic> op)? reasonFor;
 
@@ -202,6 +205,7 @@ class FakeV2Server implements V2Transport {
           'delais': {'changements_secondes': 10, 'reprise_max_secondes': 60},
           'notifications': {'mode': 'sondage', 'url': null},
           'restaurant': ?restaurant,
+          'copie': ?copy,
         }, 'etat.json');
       case ('POST', '/instantanes'):
         _requireBody(payload, 'instantanes.json#/\$defs/demande');

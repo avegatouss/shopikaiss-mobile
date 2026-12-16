@@ -13,6 +13,7 @@ import '../offline/models.dart';
 import '../offline/store.dart';
 import '../offline/ticket.dart';
 import '../restaurant/resto_engine.dart';
+import '../sync_v2/encrypted_copy.dart';
 import '../sync_v2/v2_engine.dart';
 import '../sync_v2/v2_transport.dart';
 import '../ui/screen_profile.dart';
@@ -21,11 +22,14 @@ import 'terminal_channel.dart';
 
 /// État partagé de l'application : réglages, terminal détecté, pilote d'imprimante actif.
 class TerminalSession extends ChangeNotifier {
-  TerminalSession._(this.settings, this.info, this.appVersion, this.offline, this.backupDirectory);
+  TerminalSession._(this.settings, this.info, this.appVersion, this.offline, this.backupDirectory, {this.encryptedCopy});
+
+  /// Copie chiffrée pour l'administrateur (contrat v2 § 13), écrite dans Téléchargements/ShopiKaiss.
+  final EncryptedCopy? encryptedCopy;
 
   /// Session sans canal natif, pour les tests d'écran.
   @visibleForTesting
-  TerminalSession.forTest({required this.settings, required this.offline, this.info = TerminalInfo.unsupported, this.appVersion = 'test'})
+  TerminalSession.forTest({required this.settings, required this.offline, this.info = TerminalInfo.unsupported, this.appVersion = 'test', this.encryptedCopy})
     : backupDirectory = Directory.systemTemp;
 
   /// Sauvegardes automatiques de la caisse (dossier privé de l'application).
@@ -62,9 +66,11 @@ class TerminalSession extends ChangeNotifier {
   static Future<TerminalSession> start() async {
     final settings = await AppSettings.load();
     final package = await PackageInfo.fromPlatform();
+    // Négociation de la copie chiffrée sur GET /etat : clé publique de signature annoncée, bloc copie gardé.
+    final copyTransport = CopyTransport(HttpV2Transport());
     final offline = V2Engine.onStore(
       await SqfliteOfflineStore.open(factory: databaseFactory),
-      transport: HttpV2Transport(),
+      transport: copyTransport,
       appVersion: package.version,
       platform: 'android',
       legacyTransport: HttpRegisterTransport(appVersion: package.version),
@@ -74,9 +80,13 @@ class TerminalSession extends ChangeNotifier {
       announceRestaurant: true,
       imageDirectory: p.join(await getDatabasesPath(), 'images'),
     );
+    final copy = EncryptedCopy(offline);
+    copyTransport
+      ..signatureKey = copy.publicKey
+      ..remember = copy.rememberServerKey;
     if (settings.configured) await offline.load(settings.origin);
     final backups = Directory(p.join(await getDatabasesPath(), 'sauvegardes'));
-    final session = TerminalSession._(settings, TerminalInfo.unsupported, package.version, offline, backups);
+    final session = TerminalSession._(settings, TerminalInfo.unsupported, package.version, offline, backups, encryptedCopy: copy);
     await session.refresh();
     session.master.start();
     return session;

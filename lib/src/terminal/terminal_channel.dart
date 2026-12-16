@@ -179,6 +179,11 @@ class TerminalChannel {
 
   Future<NativeResult> stopMasterService() => _call('stopMasterService');
 
+  /// Écrit [bytes] dans Téléchargements/[folder] sans question (Android 10 et plus) ; `data['path']` : chemin
+  /// affichable. Erreur `unsupported` avant Android 10.
+  Future<NativeResult> saveDownload(String name, Uint8List bytes, {String folder = 'ShopiKaiss'}) =>
+      _call('saveDownload', {'name': name, 'bytes': bytes, 'folder': folder});
+
   /// Enregistre [bytes] là où le gérant le choisit (sélecteur de documents du système).
   Future<NativeResult> saveDocument(String name, Uint8List bytes) => _call('saveDocument', {'name': name, 'bytes': bytes});
 

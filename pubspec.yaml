@@ -54,6 +54,7 @@ dependencies:
   sqflite_common: ^2.5.14
   # Caméra de la feuille « Scanner le pass » (Android) ; Windows lit les passes à la douchette.
   mobile_scanner: ^7.4.2
+  pinenacl: 0.6.0
 
 dev_dependencies:
   flutter_test:
