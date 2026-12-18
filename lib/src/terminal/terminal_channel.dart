@@ -217,6 +217,10 @@ class TerminalChannel {
     }
   }
 
+  /// Imprimantes réseau qui répondent sur le Wi-Fi (passerelle d'abord : l'imprimante qui diffuse son propre Wi-Fi),
+  /// ports 9100, 8899, 9101, 9102 : `[{address: 'IP:port', gateway}]`. Quelques secondes.
+  Future<List<Map<String, dynamic>>> networkPrinters() => _list('networkPrinters');
+
   /// Nœuds `/dev/tty*` candidats : `[{path, writable}]`.
   Future<List<Map<String, dynamic>>> serialPorts() => _list('serialPorts');
 

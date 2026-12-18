@@ -16,6 +16,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import ci.khoga.shopikaiss.terminal.display.CustomerDisplayController
 import ci.khoga.shopikaiss.terminal.printer.BluetoothPrinterDriver
+import ci.khoga.shopikaiss.terminal.printer.NetworkPrinterDriver
 import ci.khoga.shopikaiss.terminal.printer.PrinterDriver
 import ci.khoga.shopikaiss.terminal.printer.PrinterManager
 import ci.khoga.shopikaiss.terminal.printer.PrinterSettings
@@ -90,6 +91,7 @@ class TerminalPlugin(private val activity: Activity, messenger: BinaryMessenger)
                 result.success(OK)
             }
             "serialPorts" -> background(result) { PrinterManager.serialPorts() }
+            "networkPrinters" -> background(result) { NetworkPrinterDriver.discover(activity) }
             "battery" -> result.success(battery())
             "startMasterService" -> {
                 MasterService.start(activity, call.argument<String>("text") ?: "Caisse maîtresse active")

@@ -58,6 +58,7 @@ class _SettingsPageState extends State<SettingsPage> {
   String? _urlError;
   String? _displayUrlError;
   String? _networkPrinterError;
+  List<Map<String, dynamic>>? _foundPrinters;
   String? _message;
   bool _busy = false;
 
@@ -187,6 +188,26 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   onChanged: (_) => setState(() => _networkPrinterError = null),
                 ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(onPressed: _findPrinters, icon: const Icon(Icons.search), label: const Text('Rechercher l’imprimante')),
+                ),
+                if (_foundPrinters != null) ...[
+                  const SizedBox(height: 8),
+                  if (_foundPrinters!.isEmpty)
+                    Text('Aucune imprimante trouvée sur ce Wi-Fi (ports 9100, 8899, 9101, 9102). Vérifiez que la tablette est '
+                        'connectée au Wi-Fi de l’imprimante ou au même Wi-Fi qu’elle.', style: theme.textTheme.bodySmall)
+                  else
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final p in _foundPrinters!)
+                        ActionChip(
+                          avatar: const Icon(Icons.print, size: 18),
+                          label: Text('${p['address']}${p['gateway'] == true ? ' (Wi-Fi de l’imprimante)' : ''}'),
+                          onPressed: () => setState(() => (_networkPrinter.text = p['address'] as String, _networkPrinterError = null)),
+                        ),
+                    ]),
+                ],
               ],
               if (_driver == 'serial') ...[
                 const SizedBox(height: 12),
@@ -484,6 +505,17 @@ class _SettingsPageState extends State<SettingsPage> {
         }
       });
 
+  void _findPrinters() => _run(() async {
+        final found = await _session.channel.networkPrinters();
+        if (!mounted) return '';
+        setState(() => _foundPrinters = found);
+        if (found.isEmpty) return 'Aucune imprimante réseau trouvée.';
+        if (found.length == 1) _networkPrinter.text = found.first['address'] as String;
+        return found.length == 1
+            ? 'Imprimante trouvée : ${found.first['address']}. Touchez « Ticket de test ».'
+            : '${found.length} adresses répondent : touchez la bonne pour la choisir.';
+      });
+
   void _testPrint() => _run(() async {
         if (!await _apply()) return 'Réglage refusé : corrigez le champ en rouge.';
         final paper = _session.rollWidth > 0 ? _session.rollWidth : 58;
@@ -560,7 +592,8 @@ class _SettingsPageState extends State<SettingsPage> {
         'bluetooth_printer_not_found' => 'Aucune imprimante Bluetooth appairée : appairez-la dans Android puis choisissez-la ici.',
         'bluetooth_connect_failed' => 'Imprimante Bluetooth injoignable : allumée, chargée, à proximité ?',
         'network_address_invalid' => 'Adresse de l’imprimante réseau invalide : IP ou IP:port.',
-        'network_connect_failed' => 'Imprimante réseau injoignable en 5 s : allumée, même Wi-Fi que le terminal, bonne adresse IP ?',
+        'network_connect_failed' => 'Imprimante réseau injoignable en 5 s : allumée, tablette sur son Wi-Fi, bonne adresse IP (celle de '
+            'l’imprimante, pas celle de la tablette) ? Essayez « Rechercher l’imprimante ».',
         'paper_out' => 'Plus de papier.',
         'cover_open' => 'Capot ouvert.',
         null => 'Échec sans précision.',

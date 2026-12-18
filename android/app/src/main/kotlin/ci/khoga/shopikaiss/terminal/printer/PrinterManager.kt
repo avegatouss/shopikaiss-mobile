@@ -60,7 +60,7 @@ class PrinterManager(
         PrinterDriver.USB -> UsbPrinterDriver(context.applicationContext, settings.usbVendorId, settings.usbProductId)
         PrinterDriver.BLUETOOTH -> BluetoothPrinterDriver(context.applicationContext, settings.bluetoothAddress, onBluetoothPermissionNeeded)
         PrinterDriver.SERIAL -> SerialPrinterDriver(settings.serialPath, settings.serialBaud.takeIf { it > 0 })
-        PrinterDriver.NETWORK -> NetworkPrinterDriver(settings.networkAddress)
+        PrinterDriver.NETWORK -> NetworkPrinterDriver(context.applicationContext, settings.networkAddress)
         else -> NoPrinterDriver()
     }
 
