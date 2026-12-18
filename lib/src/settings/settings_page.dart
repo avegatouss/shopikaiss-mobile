@@ -33,6 +33,7 @@ class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _serialPath = TextEditingController(text: _settings.serialPath);
   late final TextEditingController _code = TextEditingController(text: _settings.adminCode);
   late final TextEditingController _displayUrl = TextEditingController(text: _settings.customerDisplayUrl);
+  late final TextEditingController _networkPrinter = TextEditingController(text: _settings.networkPrinter);
   late String _driver = _settings.driver;
   late int _paper = _settings.paperWidth;
   late int _baud = _settings.serialBaud;
@@ -56,6 +57,7 @@ class _SettingsPageState extends State<SettingsPage> {
   List<Map<String, dynamic>> _usbDevices = const [];
   String? _urlError;
   String? _displayUrlError;
+  String? _networkPrinterError;
   String? _message;
   bool _busy = false;
 
@@ -166,6 +168,24 @@ class _SettingsPageState extends State<SettingsPage> {
                     for (final d in _btDevices) DropdownMenuItem(value: d['address'] as String, child: Text('${d['name']} — ${d['address']}')),
                   ],
                   onChanged: (v) => setState(() => _btAddress = v ?? ''),
+                ),
+              ],
+              if (_driver == 'network') ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _networkPrinter,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: 'Adresse IP de l’imprimante',
+                    hintText: '192.168.1.50:9100',
+                    helperText: 'Port 9100 si rien n’est indiqué. L’adresse figure sur le ticket d’auto-test de l’imprimante '
+                        '(bouton FEED maintenu à l’allumage). Terminal et imprimante sur le même Wi-Fi.',
+                    helperMaxLines: 3,
+                    errorText: _networkPrinterError,
+                    prefixIcon: const Icon(Icons.lan),
+                  ),
+                  onChanged: (_) => setState(() => _networkPrinterError = null),
                 ),
               ],
               if (_driver == 'serial') ...[
@@ -389,11 +409,14 @@ class _SettingsPageState extends State<SettingsPage> {
     final url = normalizeShopUrl(_url.text);
     final displayUrl = _displayUrl.text.trim();
     final displayOk = displayUrl.isEmpty || originOf(displayUrl) == originOf(url ?? _settings.shopUrl);
+    final printer = _driver == 'network' ? normalizePrinterAddress(_networkPrinter.text) : _networkPrinter.text.trim();
     setState(() {
+      _networkPrinterError = printer == null ? 'Adresse invalide : IP ou IP:port, par exemple 192.168.1.50:9100.' : null;
       _urlError = url == null && persist ? 'Adresse invalide' : null;
       _displayUrlError = displayOk ? null : 'Le lien doit être sur la même adresse que la boutique.';
     });
-    if ((url == null && persist) || !displayOk) return false;
+    if ((url == null && persist) || !displayOk || printer == null) return false;
+    if (printer != _networkPrinter.text) _networkPrinter.text = printer;
     _settings
       ..shopUrl = url ?? _settings.shopUrl
       ..driver = _driver
@@ -402,6 +425,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ..serialBaud = _baud
       ..bluetoothAddress = _btAddress
       ..usbDevice = _usbDevice
+      ..networkPrinter = printer
       ..hideSoftKeyboard = _hideKeyboard
       ..scanAutoFocus = _scanAutoFocus
       ..screenLayout = _screenLayout
@@ -461,7 +485,7 @@ class _SettingsPageState extends State<SettingsPage> {
       });
 
   void _testPrint() => _run(() async {
-        await _apply();
+        if (!await _apply()) return 'Réglage refusé : corrigez le champ en rouge.';
         final paper = _session.rollWidth > 0 ? _session.rollWidth : 58;
         final now = DateTime.now();
         final result = await _session.channel.printRaw(EscPos.testTicket(paperWidth: paper, lines: [
@@ -535,6 +559,8 @@ class _SettingsPageState extends State<SettingsPage> {
         'bluetooth_disabled' => 'Activez le Bluetooth du terminal.',
         'bluetooth_printer_not_found' => 'Aucune imprimante Bluetooth appairée : appairez-la dans Android puis choisissez-la ici.',
         'bluetooth_connect_failed' => 'Imprimante Bluetooth injoignable : allumée, chargée, à proximité ?',
+        'network_address_invalid' => 'Adresse de l’imprimante réseau invalide : IP ou IP:port.',
+        'network_connect_failed' => 'Imprimante réseau injoignable en 5 s : allumée, même Wi-Fi que le terminal, bonne adresse IP ?',
         'paper_out' => 'Plus de papier.',
         'cover_open' => 'Capot ouvert.',
         null => 'Échec sans précision.',

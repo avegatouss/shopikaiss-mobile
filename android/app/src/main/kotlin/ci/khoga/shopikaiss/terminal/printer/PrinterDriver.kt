@@ -8,7 +8,7 @@ package ci.khoga.shopikaiss.terminal.printer
  * à la fois. Elles peuvent donc bloquer quelques centaines de ms.
  */
 interface PrinterDriver {
-    /** Identifiant stable : `sunmi`, `usb`, `bluetooth`, `serial`, `none`. */
+    /** Identifiant stable : `sunmi`, `usb`, `bluetooth`, `serial`, `network`, `none`. */
     val id: String
 
     /** Libellé lisible, pour l'écran de réglage. */
@@ -37,6 +37,7 @@ interface PrinterDriver {
         const val USB = "usb"
         const val BLUETOOTH = "bluetooth"
         const val SERIAL = "serial"
+        const val NETWORK = "network"
         const val NONE = "none"
     }
 }

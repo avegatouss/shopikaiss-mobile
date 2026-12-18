@@ -16,6 +16,7 @@ class AppSettings {
     required this.bluetoothAddress,
     required this.usbDevice,
     required this.adminCode,
+    this.networkPrinter = '',
     this.hideSoftKeyboard = true,
     this.scanAutoFocus = true,
     this.registerInterface = '',
@@ -87,7 +88,7 @@ class AppSettings {
   /// Adresse de la caisse, ex. `https://boutique.exemple.ci/caisse/demarrer`. Vide = pas encore configurée.
   String shopUrl;
 
-  /// `auto`, `sunmi`, `usb`, `bluetooth`, `serial`, `none`.
+  /// `auto`, `sunmi`, `usb`, `bluetooth`, `serial`, `network`, `none`.
   String driver;
 
   /// Largeur du rouleau pour les tickets HTML rastérisés : 58, 80, ou 0 = selon le ticket / le terminal.
@@ -99,6 +100,9 @@ class AppSettings {
 
   /// Imprimante USB choisie, `vendorId:productId` en décimal ; vide = première interface de classe imprimante.
   String usbDevice;
+
+  /// Imprimante réseau (pilote `network`) : `IP:port`, port 9100 par défaut.
+  String networkPrinter;
 
   /// Code protégeant l'accès aux réglages depuis la caisse (vide = pas de code).
   String adminCode;
@@ -146,6 +150,7 @@ class AppSettings {
         bluetoothAddress: bluetoothAddress,
         usbVendorId: int.tryParse(usbDevice.split(':').first) ?? 0,
         usbProductId: usbDevice.contains(':') ? int.tryParse(usbDevice.split(':').last) ?? 0 : 0,
+        networkAddress: networkPrinter,
       );
 
   static Future<AppSettings> load() async {
@@ -158,6 +163,7 @@ class AppSettings {
       serialBaud: p.getInt('serialBaud') ?? 115200,
       bluetoothAddress: p.getString('bluetoothAddress') ?? '',
       usbDevice: p.getString('usbDevice') ?? '',
+      networkPrinter: p.getString('networkPrinter') ?? '',
       adminCode: p.getString('adminCode') ?? '',
       hideSoftKeyboard: !(p.getBool('softKeyboardAllowed') ?? false),
       scanAutoFocus: p.getBool('scanAutoFocus') ?? true,
@@ -204,6 +210,7 @@ class AppSettings {
     await p.setInt('serialBaud', serialBaud);
     await p.setString('bluetoothAddress', bluetoothAddress);
     await p.setString('usbDevice', usbDevice);
+    await p.setString('networkPrinter', networkPrinter);
     await p.setString('adminCode', adminCode);
     await p.setBool('softKeyboardAllowed', !hideSoftKeyboard);
     await p.setBool('scanAutoFocus', scanAutoFocus);

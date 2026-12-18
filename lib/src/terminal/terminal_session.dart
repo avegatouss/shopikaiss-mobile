@@ -170,5 +170,6 @@ const driverLabels = <String, String>{
   'usb': 'USB (imprimante interne ou externe)',
   'bluetooth': 'Bluetooth (InnerPrinter / appairée)',
   'serial': 'Port série (/dev/ttyS*)',
+  'network': 'Réseau / Wi-Fi (adresse IP)',
   'none': 'Aucune imprimante',
 };

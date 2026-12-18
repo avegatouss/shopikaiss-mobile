@@ -131,6 +131,7 @@ class TerminalPlugin(private val activity: Activity, messenger: BinaryMessenger)
         bluetoothAddress = call.argument<String>("bluetoothAddress").orEmpty(),
         usbVendorId = call.argument<Int>("usbVendorId") ?: 0,
         usbProductId = call.argument<Int>("usbProductId") ?: 0,
+        networkAddress = call.argument<String>("networkAddress").orEmpty(),
     )
 
     private fun printerCall(result: MethodChannel.Result, block: (PrinterDriver) -> Unit) = background(result) {

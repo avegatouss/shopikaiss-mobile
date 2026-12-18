@@ -59,15 +59,19 @@ class PrinterConfig {
     this.bluetoothAddress = '',
     this.usbVendorId = 0,
     this.usbProductId = 0,
+    this.networkAddress = '',
   });
 
-  /// `auto`, `sunmi`, `usb`, `bluetooth`, `serial`, `none`.
+  /// `auto`, `sunmi`, `usb`, `bluetooth`, `serial`, `network`, `none`.
   final String driver;
   final String serialPath;
   final int serialBaud;
   final String bluetoothAddress;
   final int usbVendorId;
   final int usbProductId;
+
+  /// Imprimante réseau : `IP[:port]` (port 9100 par défaut).
+  final String networkAddress;
 
   Map<String, dynamic> toMap() => {
         'driver': driver,
@@ -76,7 +80,23 @@ class PrinterConfig {
         'bluetoothAddress': bluetoothAddress,
         'usbVendorId': usbVendorId,
         'usbProductId': usbProductId,
+        'networkAddress': networkAddress,
       };
+}
+
+/// Port ESC/POS brut des imprimantes réseau (le même que dans ECAS).
+const defaultNetworkPrinterPort = 9100;
+
+/// Adresse d'imprimante réseau saisie (`192.168.1.50`, `192.168.1.50:9100`, nom d'hôte) remise en forme `hôte:port`,
+/// ou null si elle est vide ou invalide. Même règle que ECAS (`thermalHostPort`) et que le pilote Android.
+String? normalizePrinterAddress(String input) {
+  final text = input.trim();
+  if (text.isEmpty || text.contains(RegExp(r'[\s/@?#]'))) return null;
+  final colon = text.lastIndexOf(':');
+  final host = colon < 0 ? text : text.substring(0, colon);
+  final port = colon < 0 ? defaultNetworkPrinterPort : int.tryParse(text.substring(colon + 1));
+  if (host.isEmpty || host.contains(':') || port == null || port < 1 || port > 65535) return null;
+  return '$host:$port';
 }
 
 /// Pont vers le code Android (`TerminalPlugin.kt`). Sur une plateforme sans implémentation (iOS pour

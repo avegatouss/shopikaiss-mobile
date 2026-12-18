@@ -14,6 +14,8 @@ data class PrinterSettings(
     val bluetoothAddress: String = "",
     val usbVendorId: Int = 0,
     val usbProductId: Int = 0,
+    /** Imprimante réseau : `IP[:port]`, port 9100 par défaut. */
+    val networkAddress: String = "",
 )
 
 /**
@@ -58,6 +60,7 @@ class PrinterManager(
         PrinterDriver.USB -> UsbPrinterDriver(context.applicationContext, settings.usbVendorId, settings.usbProductId)
         PrinterDriver.BLUETOOTH -> BluetoothPrinterDriver(context.applicationContext, settings.bluetoothAddress, onBluetoothPermissionNeeded)
         PrinterDriver.SERIAL -> SerialPrinterDriver(settings.serialPath, settings.serialBaud.takeIf { it > 0 })
+        PrinterDriver.NETWORK -> NetworkPrinterDriver(settings.networkAddress)
         else -> NoPrinterDriver()
     }
 
@@ -66,6 +69,7 @@ class PrinterManager(
      * 1. service d'impression SUNMI installé ;
      * 2. appareil USB de classe imprimante (iMin, terminaux Rockchip à imprimante USB interne…) ;
      * 3. imprimante Bluetooth appairée : « InnerPrinter » virtuelle, sinon imprimante portable (PT-210, MPT-II…).
+     * L'imprimante réseau n'est jamais choisie d'office (son adresse se saisit).
      * Le port série n'est jamais choisi d'office : écrire sur le mauvais `/dev/ttyS*` peut piloter
      * un autre périphérique de la carte. Il se règle à la main.
      */
@@ -85,6 +89,7 @@ class PrinterManager(
             PrinterDriver.USB -> "Imprimante USB interne"
             PrinterDriver.BLUETOOTH -> "Imprimante Bluetooth appairée"
             PrinterDriver.SERIAL -> "Port série"
+            PrinterDriver.NETWORK -> "Imprimante réseau"
             else -> "Aucune imprimante intégrée détectée"
         }
 
